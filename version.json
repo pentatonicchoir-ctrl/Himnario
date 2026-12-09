@@ -1,6 +1,6 @@
 {
-  "versionCode": 24,
-  "versionName": "1.98",
-  "apkUrl": "https://github.com/pentatonicchoir-ctrl/Himnario/releases/download/v1.98/app-debug.apk",
-  "updateMessage": "Se agregó el aviso de actualizaciones en la barra de notificaciones y se ajustaron las listas y la lectura con acordes."
+    "versionCode":  25,
+    "versionName":  "1.99",
+    "apkUrl":  "https://github.com/pentatonicchoir-ctrl/Himnario/releases/download/v1.99/app-debug.apk",
+    "updateMessage":  "Nueva versión del Himnario disponible."
 }
