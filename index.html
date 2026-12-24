@@ -1,89 +1,449 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Descargar Himnario IPECHi</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #eef2f5;
-            color: #333;
-            margin: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
-        }
-        .container {
-            max-width: 400px;
-            background: white;
-            padding: 40px 30px;
-            border-radius: 25px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-            text-align: center;
-        }
-        .icon {
-            font-size: 60px;
-            margin-bottom: 20px;
-        }
-        h1 {
-            color: #1a2a6c;
-            font-size: 24px;
-            margin-bottom: 15px;
-        }
-        p {
-            font-size: 16px;
-            color: #666;
-            margin-bottom: 30px;
-            line-height: 1.6;
-        }
-        .btn-download {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background-color: #2563eb;
-            color: white;
-            text-decoration: none;
-            font-size: 18px;
-            font-weight: 600;
-            padding: 18px 30px;
-            border-radius: 15px;
-            transition: all 0.3s ease;
-            width: 100%;
-            box-sizing: border-box;
-        }
-        .btn-download:hover {
-            background-color: #1d4ed8;
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(37, 99, 235, 0.3);
-        }
-        .info-nota {
-            margin-top: 30px;
-            font-size: 13px;
-            color: #94a3b8;
-            background: #f8fafc;
-            padding: 15px;
-            border-radius: 12px;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Descargar Himnario Ipechi Tomé</title>
+  <meta name="description" content="Descarga la app oficial del Himnario Ipechi Tomé para Android o ábrela en iPhone. Funciona 100% sin conexión." />
+  <link rel="icon" type="image/png" href="./iphone/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./iphone/icons/apple-touch-icon.png" />
+  <meta name="theme-color" content="#FAF8FF" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#141218" media="(prefers-color-scheme: dark)" />
+  <style>
+    :root {
+      --bg: #f5f7fc;
+      --bg-accent: radial-gradient(circle at 50% 0%, rgba(30, 64, 152, 0.11), transparent 62%);
+      --card: #ffffff;
+      --card-soft: #f2f5fb;
+      --border: rgba(20, 36, 78, 0.10);
+      --text: #161b26;
+      --text-muted: #556075;
+      --primary: #1e4098;
+      --primary-hover: #17337c;
+      --primary-soft: rgba(30, 64, 152, 0.10);
+      --on-primary: #ffffff;
+      --secondary-btn: #eef2fb;
+      --secondary-btn-text: #1e4098;
+      --badge-bg: #e8eefc;
+      --badge-text: #1e4098;
+      --shadow: 0 14px 36px rgba(17, 30, 68, 0.09);
+      --step-bg: #1e4098;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12131a;
+        --bg-accent: radial-gradient(circle at 50% 0%, rgba(114, 149, 245, 0.14), transparent 60%);
+        --card: #1b1d26;
+        --card-soft: #232633;
+        --border: rgba(255, 255, 255, 0.09);
+        --text: #f0f2f8;
+        --text-muted: #a9b2c6;
+        --primary: #5b82f0;
+        --primary-hover: #4a72e4;
+        --primary-soft: rgba(91, 130, 240, 0.16);
+        --on-primary: #ffffff;
+        --secondary-btn: #252a3a;
+        --secondary-btn-text: #b7cbff;
+        --badge-bg: rgba(91, 130, 240, 0.18);
+        --badge-text: #c3d4ff;
+        --shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+        --step-bg: #5b82f0;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-accent);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 32px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      padding: 28px 22px 24px;
+      text-align: center;
+    }
+
+    .brand-medallion {
+      width: 92px;
+      height: 92px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 1px solid rgba(20, 36, 78, 0.10);
+      box-shadow: 0 6px 18px rgba(17, 30, 68, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .brand-medallion img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .features {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .chip {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 54px;
+      padding: 14px 20px;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 140ms ease, background-color 180ms ease, box-shadow 180ms ease;
+      cursor: pointer;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: 0 6px 18px rgba(30, 64, 152, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--secondary-btn);
+      color: var(--secondary-btn-text);
+      border: 1px solid var(--border);
+    }
+
+    .btn svg {
+      width: 21px;
+      height: 21px;
+      flex-shrink: 0;
+    }
+
+    .btn-sub {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.86;
+      margin-top: 1px;
+    }
+
+    .btn-label {
+      text-align: left;
+      line-height: 1.25;
+    }
+
+    .ios-hint {
+      display: none;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    body.is-ios .ios-hint {
+      display: block;
+    }
+
+    .whats-new {
+      margin-top: 18px;
+      padding: 13px 15px;
+      border-radius: 16px;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      text-align: left;
+      display: none;
+    }
+
+    .whats-new.visible {
+      display: block;
+    }
+
+    .whats-new-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--badge-text);
+      margin-bottom: 5px;
+    }
+
+    .whats-new-text {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .guide-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px 20px;
+      box-shadow: 0 6px 20px rgba(17, 30, 68, 0.05);
+    }
+
+    .guide-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--badge-text);
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .steps strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-top: 4px;
+    }
+  </style>
 </head>
 <body>
+  <main class="page">
+    <section class="card">
+      <div class="brand-medallion">
+        <img src="./iphone/icons/escudo.png" alt="Escudo Himnario Ipechi Tomé" />
+      </div>
+      <h1>Himnario Ipechi Tomé</h1>
+      <p class="subtitle">Iglesia Pentecostal de Chile · Tomé</p>
 
-    <div class="container">
-        <div class="icon">📖</div>
-        <h1>Himnario IPECHi</h1>
-        <p>Instala la última versión directamente en tu dispositivo Android.</p>
-        
-        <a href="app-debug.apk" class="btn-download" download="Himnario_IPECHi.apk">
-            📥 Descargar APK
+      <div class="badges">
+        <span class="badge" id="version-badge">Última versión</span>
+        <span class="badge">100% sin conexión</span>
+        <span class="badge">Gratis · Sin anuncios</span>
+      </div>
+
+      <div class="features">
+        <span class="chip">Himnario</span>
+        <span class="chip">Carpeta</span>
+        <span class="chip">Coritos</span>
+        <span class="chip">Alabanzas</span>
+        <span class="chip">Acordes y transposición</span>
+        <span class="chip">Listas</span>
+      </div>
+
+      <div class="actions" id="actions-box">
+        <a id="btn-android" href="./app-debug.apk" download="Himnario_Ipechi_Tome.apk" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M5 20h14v-2H5v2zm7-18v11.17l3.59-3.58L17 11l-5 5-5-5 1.41-1.41L11 13.17V2h1z"/>
+          </svg>
+          <span class="btn-label">
+            Descargar para Android
+            <span class="btn-sub" id="android-sub">Archivo APK oficial (~2 MB)</span>
+          </span>
         </a>
 
-        <div class="info-nota">
-            <b>Nota:</b> Si el sistema bloquea la instalación, ve a Ajustes y selecciona "Permitir desde esta fuente".
-        </div>
-    </div>
+        <a id="btn-iphone" href="./iphone/" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.7-.115 1.85-1 2.97 1.07.08 2.16-.54 2.82-1.34z"/>
+          </svg>
+          <span class="btn-label">
+            Usar en iPhone (Safari)
+            <span class="btn-sub">Se instala directo desde el navegador</span>
+          </span>
+        </a>
+      </div>
 
+      <p class="ios-hint">
+        Detectamos que estás en un <strong>iPhone/iPad</strong>: abre la versión de iPhone en Safari y toca <strong>Compartir → Agregar a pantalla de inicio</strong>.
+      </p>
+
+      <div class="whats-new" id="whats-new">
+        <div class="whats-new-title" id="whats-new-title">Novedades</div>
+        <p class="whats-new-text" id="whats-new-text"></p>
+      </div>
+    </section>
+
+    <section class="guide-card" id="android-guide">
+      <h2 class="guide-title">Cómo instalar en Android (3 pasos)</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-num">1</span>
+          <span>Toca <strong>Descargar para Android</strong> y espera un par de segundos a que baje el archivo.</span>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <span>Abre el archivo descargado desde las notificaciones o tu carpeta de <strong>Descargas</strong>.</span>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <span>Si Android pide permiso, toca <strong>Ajustes → Permitir desde esta fuente</strong> y luego <strong>Instalar</strong>. Si ya la tenías, se actualizará conservando tus listas.</span>
+        </li>
+      </ol>
+    </section>
+
+    <footer>Himnario Ipechi Tomé · Actualizaciones automáticas desde la app</footer>
+  </main>
+
+  <script>
+    (function () {
+      var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      if (isIOS) {
+        document.body.classList.add('is-ios');
+        var actions = document.getElementById('actions-box');
+        var btnAndroid = document.getElementById('btn-android');
+        var btnIphone = document.getElementById('btn-iphone');
+        if (actions && btnAndroid && btnIphone) {
+          btnIphone.classList.remove('btn-secondary');
+          btnIphone.classList.add('btn-primary');
+          btnAndroid.classList.remove('btn-primary');
+          btnAndroid.classList.add('btn-secondary');
+          actions.insertBefore(btnIphone, btnAndroid);
+        }
+      }
+
+      fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data) return;
+          if (data.versionName) {
+            var badge = document.getElementById('version-badge');
+            if (badge) badge.textContent = 'Versión ' + data.versionName;
+            var sub = document.getElementById('android-sub');
+            if (sub) sub.textContent = 'Versión ' + data.versionName + ' · APK oficial (~2 MB)';
+            var btn = document.getElementById('btn-android');
+            if (btn) btn.setAttribute('download', 'Himnario_Ipechi_Tome_v' + data.versionName + '.apk');
+          }
+          if (data.updateMessage) {
+            var box = document.getElementById('whats-new');
+            var title = document.getElementById('whats-new-title');
+            var text = document.getElementById('whats-new-text');
+            if (title && data.versionName) title.textContent = 'Novedades en v' + data.versionName;
+            if (text) text.textContent = data.updateMessage;
+            if (box) box.classList.add('visible');
+          }
+        })
+        .catch(function () {});
+    })();
+  </script>
 </body>
 </html>
