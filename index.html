@@ -234,35 +234,6 @@
       display: block;
     }
 
-    .whats-new {
-      margin-top: 18px;
-      padding: 13px 15px;
-      border-radius: 16px;
-      background: var(--card-soft);
-      border: 1px solid var(--border);
-      text-align: left;
-      display: none;
-    }
-
-    .whats-new.visible {
-      display: block;
-    }
-
-    .whats-new-title {
-      font-size: 12px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--badge-text);
-      margin-bottom: 5px;
-    }
-
-    .whats-new-text {
-      font-size: 13.5px;
-      line-height: 1.5;
-      color: var(--text);
-    }
-
     .guide-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -337,7 +308,6 @@
       <div class="badges">
         <span class="badge" id="version-badge">Última versión</span>
         <span class="badge">100% sin conexión</span>
-        <span class="badge">Gratis · Sin anuncios</span>
       </div>
 
       <div class="features">
@@ -345,8 +315,6 @@
         <span class="chip">Carpeta</span>
         <span class="chip">Coritos</span>
         <span class="chip">Alabanzas</span>
-        <span class="chip">Acordes y transposición</span>
-        <span class="chip">Listas</span>
       </div>
 
       <div class="actions" id="actions-box">
@@ -374,11 +342,6 @@
       <p class="ios-hint">
         Detectamos que estás en un <strong>iPhone/iPad</strong>: abre la versión de iPhone en Safari y toca <strong>Compartir → Agregar a pantalla de inicio</strong>.
       </p>
-
-      <div class="whats-new" id="whats-new">
-        <div class="whats-new-title" id="whats-new-title">Novedades</div>
-        <p class="whats-new-text" id="whats-new-text"></p>
-      </div>
     </section>
 
     <section class="guide-card" id="android-guide">
@@ -432,14 +395,6 @@
             if (sub) sub.textContent = 'Versión ' + data.versionName + ' · APK oficial (~2 MB)';
             var btn = document.getElementById('btn-android');
             if (btn) btn.setAttribute('download', 'Himnario_Ipechi_Tome_v' + data.versionName + '.apk');
-          }
-          if (data.updateMessage) {
-            var box = document.getElementById('whats-new');
-            var title = document.getElementById('whats-new-title');
-            var text = document.getElementById('whats-new-text');
-            if (title && data.versionName) title.textContent = 'Novedades en v' + data.versionName;
-            if (text) text.textContent = data.updateMessage;
-            if (box) box.classList.add('visible');
           }
         })
         .catch(function () {});
