@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <title>Himnario Ipechi Tomé</title>
+  <meta name="description" content="Himnario, Carpeta, Coritos y Alabanzas — Iglesia Pentecostal de Chile, Tomé." />
+
+  <!-- PWA / iOS Safari standalone support -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" id="ios-status-bar" />
+  <meta name="apple-mobile-web-app-title" content="Himnario" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <meta name="theme-color" content="#FAF8FF" id="meta-theme-color" />
+
+  <script>
+    // Aplicar tema y acento ANTES del primer frame para 0 destello
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('himnario_theme') || 'SISTEMA';
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var dark = savedTheme === 'OSCURO' || (savedTheme === 'SISTEMA' && prefersDark);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        var savedAccent = localStorage.getItem('himnario_accent') || 'morado';
+        document.documentElement.dataset.accent = savedAccent;
+        var meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', dark ? '#141218' : '#FAF8FF');
+        var ios = document.getElementById('ios-status-bar');
+        if (ios) ios.setAttribute('content', dark ? 'black-translucent' : 'default');
+      } catch (_) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-root"></div>
+
+  <!-- Drawer lateral -->
+  <div id="drawer-scrim" class="drawer-scrim" hidden></div>
+  <aside id="drawer" class="drawer" aria-label="Menú principal" aria-hidden="true"></aside>
+
+  <!-- Modales y menús flotantes -->
+  <div id="overlay-root"></div>
+
+  <!-- Banner de guía de instalación iOS / Toast -->
+  <div id="ios-install-banner" class="ios-install-banner" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
