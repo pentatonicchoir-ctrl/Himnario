@@ -1,6 +1,6 @@
 {
-    "versionCode":  29,
-    "versionName":  "2.3",
-    "apkUrl":  "https://github.com/pentatonicchoir-ctrl/Himnario/releases/download/v2.3/app-debug.apk",
-    "updateMessage":  "Notas completas agregadas en Carpeta: #8 Miré a Jesús, #9 No sé por qué, #10 A dónde huiré, #12 Jehová es tu guardador, #13 Cristo reinará, #14 Qué lindo, #15 Cante al Señor, #16 Sin Ti, #17 Un Dios tan grande, #44 Su gloria está aquí, #46 A Dios sea la gloria y #53 Todavía me alegraré. Mejoras en vista tablet/lateral, posicionamiento de acordes y ajustes generales."
+    "versionCode":  30,
+    "versionName":  "2.3.1",
+    "apkUrl":  "https://github.com/pentatonicchoir-ctrl/Himnario/releases/download/v2.3.1/app-debug.apk",
+    "updateMessage":  "Corrección de tonos y acordes en Carpeta (#7 Te doy las gracias, #18 Glorioso día y #44 Su gloria está aquí)."
 }
