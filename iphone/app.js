@@ -1098,7 +1098,7 @@
     let isCarpeta = state.homeTab === 'carpeta';
     const ss = state.searchState.home;
     const dark = isDarkNow();
-    const ver = (state.data && state.data.version) ? state.data.version : '2.3';
+    const ver = (state.data && state.data.version) ? state.data.version : '2.3.1';
     const homePlaceholder = () => isCarpeta
       ? (ss.byLyrics ? 'Letra en Carpeta' : 'Nº o título en Carpeta')
       : (ss.byLyrics ? 'Letra en Himnario' : 'Nº o título en Himnario');
