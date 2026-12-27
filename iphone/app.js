@@ -139,12 +139,12 @@
   function plainMusicalLyrics(lyrics) {
     return String(lyrics || '')
       .split('\n')
-      .filter((l) => !l.startsWith('@') && l !== '>')
-      .map((l) => (l.startsWith('>') ? l.slice(1) : l).replace(/[\[\]]/g, ''))
+      .filter((l) => !l.startsWith('@') && !l.startsWith('+') && l !== '>' && l !== '~')
+      .map((l) => ((l.startsWith('>') || l.startsWith('~')) ? l.slice(1) : l).replace(/[\[\]]/g, ''))
       .join('\n');
   }
 
-  function parseMusicalStanzas(lyrics) {
+  function parseMusicalStanzas(lyrics, showChords = true) {
     const result = [];
     let stanza = [];
     let pending = [];
@@ -186,10 +186,16 @@
         .slice()
         .sort((a, b) => a.offset - b.offset)
         .map((anchor) => {
-          const prefix = raw.slice(0, Math.max(0, anchor.offset)).replace(/[\[\]]/g, '');
-          let offset = Math.max(0, Math.min(lyric.length, prefix.length - leading));
+          const rawOffset = Math.max(0, anchor.offset);
+          const cleanPos = rawOffset <= raw.length
+            ? raw.slice(0, rawOffset).replace(/[\[\]]/g, '').length - leading
+            : (raw.replace(/[\[\]]/g, '').length - leading) + (rawOffset - raw.length);
+          if (cleanPos > lyric.length) {
+            return { offset: uppercase.length, name: anchor.name, extraChars: cleanPos - lyric.length };
+          }
+          let offset = Math.max(0, Math.min(lyric.length, cleanPos));
           while (offset < lyric.length && /\s/.test(lyric[offset])) offset++;
-          return { offset: lyric.slice(0, offset).toUpperCase().length, name: anchor.name };
+          return { offset: lyric.slice(0, offset).toUpperCase().length, name: anchor.name, extraChars: 0 };
         });
 
       if (STANZA_BREAK_RE.test(lyric)) flush();
@@ -216,17 +222,28 @@
 
     String(lyrics || '').split('\n').forEach((line) => {
       if (line.startsWith('@')) {
-        const body = line.slice(1);
-        const re = /\S+/g;
-        let m;
-        while ((m = re.exec(body)) !== null) {
-          pending.push({ offset: m.index, name: m[0] });
+        if (showChords) {
+          const body = line.slice(1);
+          const re = /\S+/g;
+          let m;
+          while ((m = re.exec(body)) !== null) {
+            pending.push({ offset: m.index, name: m[0] });
+          }
+        }
+      } else if (line.startsWith('+')) {
+        if (showChords) {
+          addLine(line.slice(1), pending);
+          pending = [];
+        }
+      } else if (line.startsWith('~')) {
+        if (!showChords) {
+          addLine(line.slice(1), []);
         }
       } else if (line.startsWith('>')) {
-        addLine(line.slice(1), pending);
+        addLine(line.slice(1), showChords ? pending : []);
         pending = [];
       } else {
-        if (pending.length > 0) {
+        if (showChords && pending.length > 0) {
           addLine('', pending);
           pending = [];
         }
@@ -234,7 +251,7 @@
         else addLine(line, []);
       }
     });
-    if (pending.length > 0) addLine('', pending);
+    if (showChords && pending.length > 0) addLine('', pending);
     flush();
     return result;
   }
@@ -335,8 +352,18 @@
     return out;
   }
 
+  function escapeLyricsHtml(str) {
+    return escapeHtml(str).replace(/\/{2,}|\\{2,}/g, (match) => {
+      if (match[0] === '/') {
+        return `<span class="repeat-open">${match}</span>`;
+      }
+      const slashes = '/'.repeat(match.length);
+      return `<span class="repeat-close" aria-label="${match}">${slashes}</span>`;
+    });
+  }
+
   function formatBoldRangesHtml(text, boldRanges) {
-    if (!boldRanges || boldRanges.length === 0) return escapeHtml(text);
+    if (!boldRanges || boldRanges.length === 0) return escapeLyricsHtml(text);
     const sorted = boldRanges.slice().sort((a, b) => a[0] - b[0]);
     const merged = [];
     for (const r of sorted) {
@@ -347,11 +374,11 @@
     let out = '';
     let pos = 0;
     for (const [s, e] of merged) {
-      if (s > pos) out += escapeHtml(text.slice(pos, s));
-      out += '<strong>' + escapeHtml(text.slice(s, e)) + '</strong>';
+      if (s > pos) out += escapeLyricsHtml(text.slice(pos, s));
+      out += '<strong>' + escapeLyricsHtml(text.slice(s, e)) + '</strong>';
       pos = e;
     }
-    if (pos < text.length) out += escapeHtml(text.slice(pos));
+    if (pos < text.length) out += escapeLyricsHtml(text.slice(pos));
     return out;
   }
 
@@ -456,13 +483,24 @@
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   }
 
+  function getTabletFactor() {
+    const shortest = Math.min(window.innerWidth || 360, window.innerHeight || 640);
+    if (shortest >= 840) return 1.28;
+    if (shortest >= 600) return 1.18;
+    return 1.0;
+  }
+
   function applyThemeAndScale() {
     const dark = isDarkNow();
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     document.documentElement.dataset.accent = state.accent;
-    const uiScale = 1 + (state.fontPercentage - 100) / 200;
+    const tabletFactor = getTabletFactor();
+    const isTablet = tabletFactor > 1.0;
+    document.documentElement.dataset.tablet = isTablet ? 'true' : 'false';
+    const uiScale = (1 + (state.fontPercentage - 100) / 200) * tabletFactor;
     const w = window.innerWidth || 360;
     const barScale = Math.min(uiScale, Math.max(0.75, w / 260));
+    document.documentElement.style.setProperty('--base-font-px', (19.2 * tabletFactor).toFixed(2) + 'px');
     document.documentElement.style.setProperty('--font-pct', String(state.fontPercentage));
     document.documentElement.style.setProperty('--ui-scale', uiScale.toFixed(3));
     document.documentElement.style.setProperty('--bar-scale', barScale.toFixed(3));
@@ -808,7 +846,7 @@
     menu.className = 'dropdown-menu transpose-menu';
 
     const uiScale = 1 + (state.fontPercentage - 100) / 200;
-    const menuScale = Math.min(uiScale, 1.22);
+    const menuScale = Math.min(uiScale, 1.40);
     const estWidth = Math.min(Math.round(268 * menuScale), window.innerWidth - 16);
     const leftPos = Math.max(8, Math.min(window.innerWidth - estWidth - 8, rect.left));
     const topPos = Math.max(8, Math.min(window.innerHeight - 240, rect.bottom + 6));
@@ -840,11 +878,13 @@
           <div class="transpose-divider"></div>
 
           <div class="transpose-section-header">
-            <div class="notation-pill" role="group" aria-label="Sistema de notación">
+            <div class="notation-pill ${!latinSelected ? 'is-second' : ''}" role="group" aria-label="Sistema de notación">
+              <span class="seg-slide-thumb" aria-hidden="true"></span>
               <button type="button" class="notation-btn ${latinSelected ? 'active' : ''}" data-notation="latin" aria-label="Cifrado latino DO RE MI" aria-pressed="${latinSelected}">DO</button>
               <button type="button" class="notation-btn ${!latinSelected ? 'active' : ''}" data-notation="american" aria-label="Cifrado americano C D E" aria-pressed="${!latinSelected}">C</button>
             </div>
-            <div class="accidental-pill" role="group" aria-label="Alteraciones">
+            <div class="accidental-pill ${!sharpSelected ? 'is-second' : ''}" role="group" aria-label="Alteraciones">
+              <span class="seg-slide-thumb" aria-hidden="true"></span>
               <button type="button" class="accidental-btn ${sharpSelected ? 'active' : ''}" data-acc="sharp" aria-label="Sostenidos" aria-pressed="${sharpSelected}">♯</button>
               <button type="button" class="accidental-btn ${!sharpSelected ? 'active' : ''}" data-acc="flat" aria-label="Bemoles" aria-pressed="${!sharpSelected}">♭</button>
             </div>
@@ -898,19 +938,37 @@
 
       menu.querySelectorAll('[data-notation]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          state.useAmericanNotation = btn.getAttribute('data-notation') === 'american';
+          const nextAmerican = btn.getAttribute('data-notation') === 'american';
+          if (state.useAmericanNotation === nextAmerican) return;
+          state.useAmericanNotation = nextAmerican;
           localStorage.setItem('himnario_american_notation', String(state.useAmericanNotation));
-          renderMenuContent();
+          const pill = menu.querySelector('.notation-pill');
+          if (pill) pill.classList.toggle('is-second', nextAmerican);
+          menu.querySelectorAll('[data-notation]').forEach((b) => {
+            const active = (b.getAttribute('data-notation') === 'american') === nextAmerican;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+          setTimeout(() => { renderMenuContent(); }, 210);
           onChanged();
         });
       });
 
       menu.querySelectorAll('[data-acc]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          state.useFlats = btn.getAttribute('data-acc') === 'flat';
+          const nextFlat = btn.getAttribute('data-acc') === 'flat';
+          if (state.useFlats === nextFlat && state.manualAccidentalChoice) return;
+          state.useFlats = nextFlat;
           state.manualAccidentalChoice = true;
           saveCurrentSongKeyState();
-          renderMenuContent();
+          const pill = menu.querySelector('.accidental-pill');
+          if (pill) pill.classList.toggle('is-second', nextFlat);
+          menu.querySelectorAll('[data-acc]').forEach((b) => {
+            const active = (b.getAttribute('data-acc') === 'flat') === nextFlat;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+          setTimeout(() => { renderMenuContent(); }, 210);
           onChanged();
         });
       });
@@ -1040,17 +1098,19 @@
     let isCarpeta = state.homeTab === 'carpeta';
     const ss = state.searchState.home;
     const dark = isDarkNow();
+    const ver = (state.data && state.data.version) ? state.data.version : '2.3';
     const homePlaceholder = () => isCarpeta
       ? (ss.byLyrics ? 'Letra en Carpeta' : 'Nº o título en Carpeta')
       : (ss.byLyrics ? 'Letra en Himnario' : 'Nº o título en Himnario');
     const placeholder = homePlaceholder();
 
-    const isLandscape = window.innerWidth >= 640 && window.innerWidth > window.innerHeight;
-    const uiScale = 1 + (state.fontPercentage - 100) / 200;
-    const compactHeader = isLandscape && (window.innerHeight < 175 + 125 * uiScale);
-    const paneWidth = isLandscape ? Math.max(220, window.innerWidth * 0.45 - 16) : Math.max(240, window.innerWidth - 16);
-    const homeNominal = isLandscape ? (compactHeader ? 276 : 236) : 248;
-    const homeBarScale = Math.min(uiScale, Math.max(0.75, paneWidth / homeNominal));
+    const tabletFactor = getTabletFactor();
+    const isTablet = tabletFactor > 1.0;
+    const isLandscape = window.innerWidth >= 560 && window.innerWidth > window.innerHeight;
+    const uiScale = (1 + (state.fontPercentage - 100) / 200) * tabletFactor;
+    const paneWidth = Math.max(240, window.innerWidth - 16);
+    const homeBarScale = Math.min(uiScale, Math.max(0.75, paneWidth / 248));
+    const landscapeControlsScale = Math.min(uiScale, isTablet ? 1.55 : 1.32);
 
     const topRowHtml = `
       <div class="topbar-wrap" style="--bar-scale:${homeBarScale.toFixed(3)}">
@@ -1063,12 +1123,12 @@
               ${dark ? ICONS.moon : ICONS.sun}
             </button>
           </div>
-          <div class="home-mini-logo-center ${compactHeader ? 'visible' : ''}" id="home-mini-logo">
+          <div class="home-mini-logo-center" id="home-mini-logo">
             <img src="./icons/escudo.png" alt="Himnario Ipechi Tomé" />
           </div>
           ${fontControlsHtml()}
         </div>
-        <div class="home-brand-collapse ${compactHeader ? 'collapsed' : ''}" id="home-brand-box">
+        <div class="home-brand-collapse" id="home-brand-box">
           <img class="home-brand-logo" src="./icons/escudo.png" alt="" />
           <h1 class="home-brand-title">Himnario Ipechi Tomé</h1>
         </div>
@@ -1076,7 +1136,7 @@
     `;
 
     const tabsHtml = `
-      <div class="repertoire-selector-wrap" style="--bar-scale:${homeBarScale.toFixed(3)}">
+      <div class="repertoire-selector-wrap ${isTablet ? 'tablet-centered' : ''}" style="--bar-scale:${homeBarScale.toFixed(3)}">
         <div class="repertoire-selector ${isCarpeta ? 'carpeta' : ''}" role="tablist">
           <div class="repertoire-pill-indicator" aria-hidden="true"></div>
           <button class="repertoire-tab ${!isCarpeta ? 'active' : ''}" data-tab="himnario" role="tab" aria-selected="${!isCarpeta}">
@@ -1089,24 +1149,98 @@
       </div>
     `;
 
-    const searchHtml = `<div class="search-wrap">${searchFieldHtml({ value: ss.text, placeholder, byLyrics: ss.byLyrics, elevated: false })}</div>`;
+    const searchHtml = `<div class="search-wrap ${isTablet && !isLandscape ? 'tablet-centered' : ''}">${searchFieldHtml({ value: ss.text, placeholder, byLyrics: ss.byLyrics, elevated: false })}</div>`;
 
     if (isLandscape) {
+      const compactSidebar = !isTablet;
       app.innerHTML = `
         <div class="screen ${screenAnimClass()}">
-          <div class="home-layout">
-            <div class="home-left-pane">
-              ${topRowHtml}
-              <div class="${compactHeader ? 'home-left-controls-center' : ''}" style="${compactHeader ? '' : 'display:flex;flex-direction:column;gap:8px;padding-top:4px'}">
-                ${tabsHtml}
-                ${searchHtml}
+          <div class="home-layout ${isTablet ? 'tablet-landscape' : 'phone-landscape'}">
+            <aside class="landscape-sidebar ${compactSidebar ? 'compact' : ''}" aria-label="Menú de secciones">
+              ${compactSidebar ? `
+                <div class="sidebar-compact-header">
+                  <div class="sidebar-compact-brand">
+                    <img src="./icons/escudo.png" alt="Himnario Ipechi Tomé" />
+                    <span>Himnario</span>
+                  </div>
+                  <button class="sidebar-theme-circle" id="toggle-theme-btn" aria-label="Cambiar tema"
+                          style="color:${dark ? 'var(--theme-icon-moon)' : 'var(--theme-icon-sun)'}">
+                    ${dark ? ICONS.moon : ICONS.sun}
+                  </button>
+                </div>
+              ` : `
+                <div class="sidebar-tablet-header">
+                  <img src="./icons/escudo.png" alt="Himnario Ipechi Tomé" />
+                  <div class="sidebar-tablet-brand-text">
+                    <strong>Himnario</strong>
+                    <span>Ipechi Tomé</span>
+                  </div>
+                </div>
+              `}
+              <div class="sidebar-scroll-wrap">
+                <div class="sidebar-scroll-list" id="sidebar-scroll">
+                  <button class="sidebar-row ${!isCarpeta ? 'active' : ''}" data-tab="himnario" aria-selected="${!isCarpeta}">
+                    <span class="sidebar-row-icon">${ICONS.book}</span><span>Himnario</span>
+                  </button>
+                  <button class="sidebar-row ${isCarpeta ? 'active' : ''}" data-tab="carpeta" aria-selected="${isCarpeta}">
+                    <span class="sidebar-row-icon">${ICONS.carpeta}</span><span>Carpeta</span>
+                  </button>
+                  <div class="sidebar-divider"></div>
+                  <button class="sidebar-row" data-nav="notaList">
+                    <span class="sidebar-row-icon">${ICONS.queueMusic}</span><span>Coritos</span>
+                  </button>
+                  <button class="sidebar-row" data-nav="alabanzas">
+                    <span class="sidebar-row-icon">${ICONS.note}</span><span>Alabanzas</span>
+                  </button>
+                  <button class="sidebar-row" data-nav="misListas">
+                    <span class="sidebar-row-icon">${ICONS.playlist}</span><span>Mis listas</span>
+                  </button>
+                  <div class="sidebar-divider"></div>
+                  <div class="sidebar-section-label">Himnos clasificados</div>
+                  <button class="sidebar-row" data-nav="himnosFunebres">
+                    <span class="sidebar-row-icon">${ICONS.church}</span><span>Himnos Fúnebres</span>
+                  </button>
+                  <button class="sidebar-row" data-nav="himnosPredica">
+                    <span class="sidebar-row-icon">${ICONS.stories}</span><span>Predicación en la Calle</span>
+                  </button>
+                  <div class="sidebar-divider"></div>
+                  <div class="sidebar-section-label">Color del tema</div>
+                  <div class="sidebar-accent-row">
+                    ${ACCENTS.map((a) => `
+                      <button class="accent-dot ${state.accent === a.id ? 'selected' : ''}"
+                              data-accent="${a.id}"
+                              style="background:${a.color}"
+                              aria-label="Color ${a.label}"
+                              title="${a.label}"></button>
+                    `).join('')}
+                  </div>
+                  ${compactSidebar ? `<div class="sidebar-compact-version">v${escapeHtml(ver)}</div>` : ''}
+                </div>
+                <div class="sidebar-scrollbar-track" id="sidebar-track" hidden>
+                  <div class="sidebar-scrollbar-thumb" id="sidebar-thumb"></div>
+                </div>
               </div>
-            </div>
+              ${!compactSidebar ? `
+                <div class="sidebar-tablet-footer">
+                  <button class="sidebar-theme-pill" id="toggle-theme-btn">
+                    <span style="color:${dark ? 'var(--theme-icon-moon)' : 'var(--theme-icon-sun)'}">${dark ? ICONS.moon : ICONS.sun}</span>
+                    <span>${dark ? 'Tema oscuro' : 'Tema claro'}</span>
+                  </button>
+                  <div class="sidebar-tablet-version">Himnario Ipechi Tomé · v${escapeHtml(ver)}</div>
+                </div>
+              ` : ''}
+            </aside>
             <div class="home-right-pane">
+              <div class="landscape-right-topbar" style="--bar-scale:${landscapeControlsScale.toFixed(3)}">
+                <div class="landscape-search-slot">
+                  ${searchFieldHtml({ value: ss.text, placeholder, byLyrics: ss.byLyrics, elevated: false })}
+                </div>
+                ${fontControlsHtml()}
+              </div>
               <div class="list-scroll-wrap">
                 <div class="list-top-shadow" id="list-shadow"></div>
                 <div class="scroll-area" id="home-scroll">
-                  <div class="song-list" id="home-list"></div>
+                  <div class="song-list ${isTablet ? 'tablet-landscape-list' : ''}" id="home-list"></div>
                 </div>
               </div>
             </div>
@@ -1127,7 +1261,7 @@
           <div class="list-scroll-wrap">
             <div class="list-top-shadow" id="list-shadow"></div>
             <div class="scroll-area" id="home-scroll">
-              <div class="song-list" id="home-list"></div>
+              <div class="song-list ${isTablet ? 'tablet-centered' : ''}" id="home-list"></div>
             </div>
           </div>
           <div class="fab-stack">
@@ -1137,8 +1271,10 @@
       `;
     }
 
-    app.querySelector('#open-menu-btn').addEventListener('click', openDrawer);
-    app.querySelector('#toggle-theme-btn').addEventListener('click', toggleTheme);
+    const menuBtn = app.querySelector('#open-menu-btn');
+    if (menuBtn) menuBtn.addEventListener('click', openDrawer);
+    const themeBtn = app.querySelector('#toggle-theme-btn');
+    if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
     bindFontControls(app);
 
     const listEl = app.querySelector('#home-list');
@@ -1171,6 +1307,42 @@
         }
       });
     });
+
+    app.querySelectorAll('.landscape-sidebar [data-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navigate({ route: btn.getAttribute('data-nav') });
+      });
+    });
+
+    app.querySelectorAll('.landscape-sidebar [data-accent]').forEach((btn) => {
+      btn.addEventListener('click', () => setAccent(btn.getAttribute('data-accent')));
+    });
+
+    // Barra vertical dinámica del menú lateral (Opción A — 1:1 con Android)
+    const sidebarScroll = app.querySelector('#sidebar-scroll');
+    const sidebarTrack = app.querySelector('#sidebar-track');
+    const sidebarThumb = app.querySelector('#sidebar-thumb');
+    if (sidebarScroll && sidebarTrack && sidebarThumb) {
+      const updateSidebarScrollbar = () => {
+        const maxScroll = sidebarScroll.scrollHeight - sidebarScroll.clientHeight;
+        if (maxScroll <= 2) {
+          sidebarTrack.hidden = true;
+          sidebarScroll.classList.remove('has-overflow');
+          return;
+        }
+        sidebarTrack.hidden = false;
+        sidebarScroll.classList.add('has-overflow');
+        const trackH = sidebarTrack.clientHeight || sidebarScroll.clientHeight;
+        const thumbFraction = Math.max(0.18, Math.min(0.85, sidebarScroll.clientHeight / sidebarScroll.scrollHeight));
+        const thumbH = Math.max(24, trackH * thumbFraction);
+        const maxTravel = Math.max(0, trackH - thumbH);
+        const progress = Math.max(0, Math.min(1, sidebarScroll.scrollTop / maxScroll));
+        sidebarThumb.style.height = `${thumbH}px`;
+        sidebarThumb.style.transform = `translateY(${(progress * maxTravel).toFixed(1)}px)`;
+      };
+      sidebarScroll.addEventListener('scroll', updateSidebarScrollbar, { passive: true });
+      requestAnimationFrame(updateSidebarScrollbar);
+    }
 
     function populateList() {
       const query = normalizeForSearch(ss.text);
@@ -1304,7 +1476,7 @@
 
   // -------------------- Standard TopBar HTML Helper --------------------
   function computeToolbarScale(nominalWidth) {
-    const uiScale = 1 + (state.fontPercentage - 100) / 200;
+    const uiScale = (1 + (state.fontPercentage - 100) / 200) * getTabletFactor();
     const avail = Math.max(240, (window.innerWidth || 360) - 16);
     return Math.min(uiScale, Math.max(0.75, avail / nominalWidth));
   }
@@ -2332,7 +2504,7 @@
   }
 
   function renderMusicalStanzasHtml(lyrics, showChords, chordColorVar, semitones, useFlats, forceAccidental, useAmerican) {
-    const rawStanzas = parseMusicalStanzas(lyrics)
+    const rawStanzas = parseMusicalStanzas(lyrics, showChords)
       .map((stanza) => (showChords ? stanza : stanza.filter((l) => l.text.trim().length > 0)))
       .filter((s) => s.length > 0);
     const stanzas = joinMusicalHeadings(rawStanzas);
@@ -2371,9 +2543,15 @@
 
           // Agrupamos por palabras completas (.lyric-word con flex-wrap:nowrap) para que
           // un acorde en medio de una palabra nunca parta esa palabra en dos líneas.
-          const anchors = line.chords
-            .map((a) => ({ offset: Math.max(0, Math.min(line.text.length, a.offset)), name: TransposeEngine.transposeChord(a.name, semitones, useFlats, forceAccidental, useAmerican) }))
-            .sort((a, b) => a.offset - b.offset);
+          const allAnchors = line.chords
+            .map((a) => ({
+              offset: Math.max(0, Math.min(line.text.length, a.offset)),
+              extraChars: a.extraChars || 0,
+              name: TransposeEngine.transposeChord(a.name, semitones, useFlats, forceAccidental, useAmerican)
+            }))
+            .sort((a, b) => (a.offset - b.offset) || (a.extraChars - b.extraChars));
+          const anchors = allAnchors.filter((a) => a.extraChars === 0);
+          const trailingAnchors = allAnchors.filter((a) => a.extraChars > 0);
 
           const words = splitLineIntoWords(line.text);
           const wordsHtml = words.map((word, wIdx) => {
@@ -2413,9 +2591,21 @@
             return `<span class="lyric-word">${segsHtml}</span>`;
           }).join('');
 
+          let trailingHtml = '';
+          if (trailingAnchors.length > 0) {
+            let prevEndCol = 0;
+            trailingHtml = trailingAnchors.map((a) => {
+              const deltaChars = Math.max(0, a.extraChars - prevEndCol);
+              const gapEm = Math.max(0.45, deltaChars * 0.58).toFixed(2);
+              prevEndCol = Math.max(prevEndCol, a.extraChars) + a.name.length;
+              return `<span class="lyric-trailing-spacer" style="flex:0 1 ${gapEm}em;width:${gapEm}em" aria-hidden="true"></span>` +
+                `<span class="lyric-seg lyric-seg-trailing"><span class="chord-label" style="color:${chordColorVar}">${formatChordHtml(a.name)}</span><span class="lyric-seg-text" aria-hidden="true">&nbsp;</span></span>`;
+            }).join('');
+          }
+
           return `
             <div class="lyric-line-chords-block">
-              <div class="lyric-chord-row">${wordsHtml}</div>
+              <div class="lyric-chord-row">${wordsHtml}${trailingHtml}</div>
             </div>
           `;
         }).join('')}
@@ -2456,7 +2646,9 @@
     const activeNote = scaleNotes[(((origIdx + state.semitones) % 12) + 12) % 12];
     const activeKeyLabel = activeNote + (ctx.isMinor ? 'm' : '');
     const chordColorVar = `var(--chord-${state.chordColorTheme})`;
-    const isLandscapeTwoCol = !showingChords && window.innerWidth >= 700 && window.innerWidth > window.innerHeight;
+    const isLandscape = window.innerWidth > window.innerHeight;
+    const isLandscapeTwoCol = !showingChords && window.innerWidth >= 700 && isLandscape;
+    const isLandscapeChords = showingChords && isLandscape;
 
     app.innerHTML = `
       <div class="screen ${screenAnimClass()}">
@@ -2473,7 +2665,7 @@
           <div class="scroll-area" id="lyrics-scroll">
             <div class="lyrics-scroll">
               <h1 class="lyrics-title">${escapeHtml(ctx.title)}</h1>
-              <div class="lyrics-body ${isLandscapeTwoCol ? 'two-col' : ''}">
+              <div class="lyrics-body ${isLandscapeTwoCol ? 'two-col' : ''} ${isLandscapeChords ? 'landscape-chords' : ''}">
                 ${renderMusicalStanzasHtml(ctx.lyrics, showingChords, chordColorVar, state.semitones, state.useFlats, state.manualAccidentalChoice, state.useAmericanNotation)}
               </div>
             </div>
